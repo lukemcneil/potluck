@@ -10,6 +10,7 @@ function ing(
     quantity?: string | null;
     unit?: string | null;
     note?: string | null;
+    section?: string | null;
     confidence?: "high" | "low";
   } = {},
 ) {
@@ -18,6 +19,7 @@ function ing(
     unit: opts.unit ?? null,
     name,
     note: opts.note ?? null,
+    section: opts.section ?? null,
     confidence: opts.confidence ?? ("high" as const),
   };
 }

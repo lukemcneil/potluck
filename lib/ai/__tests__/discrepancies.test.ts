@@ -18,7 +18,7 @@ function ing(
   unit: string | null = null,
   note: string | null = null,
 ) {
-  return { name, quantity, unit, note, confidence: "high" as const };
+  return { name, quantity, unit, note, section: null, confidence: "high" as const };
 }
 
 function step(body: string) {

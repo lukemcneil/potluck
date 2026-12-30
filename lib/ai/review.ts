@@ -51,6 +51,8 @@ export type ReviewIngredient = {
   unit: string | null;
   name: string;
   note: string | null;
+  /** Group heading ("For the icing"); null = no group. */
+  section: string | null;
 };
 
 export type ReviewStep = {
@@ -151,6 +153,7 @@ export function buildReviewPayload(
     unit: ing.unit ?? null,
     name: ing.name,
     note: ing.note ?? null,
+    section: ing.section ?? null,
   }));
   const steps: ReviewStep[] = recipe.steps.map((s, i) => ({
     position: i,
@@ -179,6 +182,9 @@ export function buildReviewPayload(
       unit: add.check.unit ?? null,
       name: add.check.name,
       note: add.check.note ?? null,
+      // Verifier-added rows carry no section info; the user can
+      // assign a group in the form if the heading matters.
+      section: null,
     });
     ingredientFlags.splice(insertAt, 0, {
       ...EMPTY_INGREDIENT_FLAG,
@@ -249,6 +255,7 @@ export function ingredientAsExtracted(
     unit: ing.unit,
     name: ing.name,
     note: ing.note,
+    section: ing.section,
     confidence: "high",
   };
 }
