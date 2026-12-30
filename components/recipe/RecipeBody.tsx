@@ -30,6 +30,8 @@ export type IngredientRow = {
   unit: string | null;
   name: string;
   note: string | null;
+  /** Group heading ("For the icing"); null/blank = no group. */
+  section: string | null;
 };
 
 export type StepRow = {
@@ -74,6 +76,9 @@ type Props = {
  *   - Steps: regex-based rescale of "<qty> <unit>" tokens via
  *     scaleStepText. Step prose has no per-token numeric companion
  *     today; this stays best-effort.
+ *   - Sections: consecutive ingredients sharing the same `section`
+ *     heading render under one subheading; rows without a section
+ *     render without one.
  */
 export function RecipeBody({
   ingredients,
@@ -124,6 +129,26 @@ export function RecipeBody({
     [ingredients, factor, scaled],
   );
 
+  // Group consecutive rows that share a section heading. Consecutive-
+  // only (not global): the same heading used in two separate runs
+  // renders two headers, matching the order the author typed.
+  const ingredientGroups = useMemo(() => {
+    const groups: Array<{
+      section: string | null;
+      items: typeof scaledIngredients;
+    }> = [];
+    for (const ing of scaledIngredients) {
+      const section = ing.section?.trim() || null;
+      const last = groups[groups.length - 1];
+      if (last && last.section === section) {
+        last.items.push(ing);
+      } else {
+        groups.push({ section, items: [ing] });
+      }
+    }
+    return groups;
+  }, [scaledIngredients]);
+
   return (
     <>
       {ingredients.length > 0 && (
@@ -141,37 +166,48 @@ export function RecipeBody({
               />
             </div>
 
-            <ul className="mt-3 space-y-2">
-              {scaledIngredients.map((ing) => {
-                const prefix = formatIngredientPrefix(
-                  ing.displayQuantity,
-                  ing.displayUnit,
-                  ing.name,
-                );
-                return (
-                  <li key={ing.id} className="flex gap-3 text-sm">
-                    <span
-                      className={cn(
-                        "mt-2 size-1.5 shrink-0 rounded-full",
-                        ing.unscaled ? "bg-muted-foreground/40" : "bg-primary/60",
-                      )}
-                    />
-                    <span className={cn(ing.unscaled && "text-muted-foreground")}>
-                      {prefix && <>{prefix} </>}
-                      <span className="font-medium text-foreground">
-                        {ing.name}
-                      </span>
-                      {ing.note && (
-                        <span className="text-muted-foreground">, {ing.note}</span>
-                      )}
-                      {ing.unscaled && (
-                        <UnscaledBadge originalQuantity={ing.quantity} />
-                      )}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
+            {ingredientGroups.map((group, gi) => (
+              <div key={gi} className={gi > 0 ? "mt-5" : undefined}>
+                {group.section && (
+                  <h3 className="font-display text-sm font-semibold text-foreground/80">
+                    {group.section}
+                  </h3>
+                )}
+                <ul
+                  className={group.section ? "mt-2 space-y-2" : "mt-3 space-y-2"}
+                >
+                  {group.items.map((ing) => {
+                    const prefix = formatIngredientPrefix(
+                      ing.displayQuantity,
+                      ing.displayUnit,
+                      ing.name,
+                    );
+                    return (
+                      <li key={ing.id} className="flex gap-3 text-sm">
+                        <span
+                          className={cn(
+                            "mt-2 size-1.5 shrink-0 rounded-full",
+                            ing.unscaled ? "bg-muted-foreground/40" : "bg-primary/60",
+                          )}
+                        />
+                        <span className={cn(ing.unscaled && "text-muted-foreground")}>
+                          {prefix && <>{prefix} </>}
+                          <span className="font-medium text-foreground">
+                            {ing.name}
+                          </span>
+                          {ing.note && (
+                            <span className="text-muted-foreground">, {ing.note}</span>
+                          )}
+                          {ing.unscaled && (
+                            <UnscaledBadge originalQuantity={ing.quantity} />
+                          )}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
           </section>
         </>
       )}
