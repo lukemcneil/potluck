@@ -57,6 +57,13 @@
       "when": 1779838741017,
       "tag": "0007_big_peter_quill",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798607316186,
+      "tag": "0008_harsh_virginia_dare",
+      "breakpoints": true
     }
   ]
 }

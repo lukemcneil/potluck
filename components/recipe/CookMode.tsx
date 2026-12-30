@@ -37,6 +37,8 @@ type Ingredient = {
   unit: string | null;
   name: string;
   note: string | null;
+  /** Group heading ("For the icing"); null/blank = no group. */
+  section: string | null;
 };
 
 type Step = { id: string; body: string };
@@ -104,6 +106,25 @@ export function CookMode({ recipe, ingredients, steps }: Props) {
       }),
     [ingredients, factor, scaled],
   );
+
+  // Same consecutive-section grouping as the detail page
+  // (components/recipe/RecipeBody.tsx): one heading per run.
+  const ingredientGroups = useMemo(() => {
+    const groups: Array<{
+      section: string | null;
+      items: typeof scaledIngredients;
+    }> = [];
+    for (const ing of scaledIngredients) {
+      const section = ing.section?.trim() || null;
+      const last = groups[groups.length - 1];
+      if (last && last.section === section) {
+        last.items.push(ing);
+      } else {
+        groups.push({ section, items: [ing] });
+      }
+    }
+    return groups;
+  }, [scaledIngredients]);
 
   // Screen wake lock — best-effort.
   //
@@ -258,56 +279,67 @@ export function CookMode({ recipe, ingredients, steps }: Props) {
                 No ingredients listed for this recipe.
               </p>
             ) : (
-              <ul className="mt-3 space-y-1.5">
-                {scaledIngredients.map((ing) => {
-                  const checked = doneIngredients.has(ing.id);
-                  const prefix = formatIngredientPrefix(
-                    ing.displayQuantity,
-                    ing.displayUnit,
-                    ing.name,
-                  );
-                  return (
-                    <li key={ing.id}>
-                      <button
-                        type="button"
-                        role="checkbox"
-                        aria-checked={checked}
-                        onClick={() => toggleIngredient(ing.id)}
-                        className={cn(
-                          "flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left text-sm transition",
-                          checked
-                            ? "text-muted-foreground line-through"
-                            : "hover:bg-muted",
-                        )}
-                      >
-                        <span
-                          className={cn(
-                            "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border",
-                            checked
-                              ? "border-primary bg-primary text-primary-foreground"
-                              : "border-border",
-                          )}
-                          aria-hidden
-                        >
-                          {checked && <Check className="size-3" />}
-                        </span>
-                        <span className={cn(ing.unscaled && "text-muted-foreground")}>
-                          {prefix && <>{prefix} </>}
-                          <span className="font-medium text-foreground">
-                            {ing.name}
-                          </span>
-                          {ing.note && (
-                            <span className="text-muted-foreground">, {ing.note}</span>
-                          )}
-                          {ing.unscaled && (
-                            <UnscaledBadge originalQuantity={ing.quantity} />
-                          )}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
+              <div className="mt-3 space-y-4">
+                {ingredientGroups.map((group, gi) => (
+                  <section key={gi}>
+                    {group.section && (
+                      <h3 className="px-2 pb-1 font-display text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                        {group.section}
+                      </h3>
+                    )}
+                    <ul className="space-y-1.5">
+                      {group.items.map((ing) => {
+                        const checked = doneIngredients.has(ing.id);
+                        const prefix = formatIngredientPrefix(
+                          ing.displayQuantity,
+                          ing.displayUnit,
+                          ing.name,
+                        );
+                        return (
+                          <li key={ing.id}>
+                            <button
+                              type="button"
+                              role="checkbox"
+                              aria-checked={checked}
+                              onClick={() => toggleIngredient(ing.id)}
+                              className={cn(
+                                "flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left text-sm transition",
+                                checked
+                                  ? "text-muted-foreground line-through"
+                                  : "hover:bg-muted",
+                              )}
+                            >
+                              <span
+                                className={cn(
+                                  "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border",
+                                  checked
+                                    ? "border-primary bg-primary text-primary-foreground"
+                                    : "border-border",
+                                )}
+                                aria-hidden
+                              >
+                                {checked && <Check className="size-3" />}
+                              </span>
+                              <span className={cn(ing.unscaled && "text-muted-foreground")}>
+                                {prefix && <>{prefix} </>}
+                                <span className="font-medium text-foreground">
+                                  {ing.name}
+                                </span>
+                                {ing.note && (
+                                  <span className="text-muted-foreground">, {ing.note}</span>
+                                )}
+                                {ing.unscaled && (
+                                  <UnscaledBadge originalQuantity={ing.quantity} />
+                                )}
+                              </span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
+                ))}
+              </div>
             )}
           </div>
         </aside>

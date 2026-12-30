@@ -58,6 +58,7 @@ export default async function CookPage({
         unit: ing.unit ?? null,
         name: ing.name,
         note: ing.note ?? null,
+        section: ing.section ?? null,
       }))}
       steps={data.steps.map((s) => ({ id: s.id, body: s.body }))}
     />

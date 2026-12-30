@@ -340,6 +340,7 @@ When a recipe IS present:
 - Combine information across all provided images: a multi-page recipe may span them.
 - Preserve quantities exactly as written (fractions like "1 1/2" stay as text).
 - Split each ingredient into quantity, unit, name, and an optional note (e.g. "sifted", "chopped").
+- If the source organizes ingredients under headings or subheads (e.g. "For the cake:", "For the icing:", "Sauce:", "Filling:"), copy that heading into the "section" field of every ingredient under it — the wording as written, trimmed, without the trailing colon. Leave "section" null for ingredients with no heading above them. NEVER invent a heading the source doesn't have.
 - When the source DOES have steps, they must be ordered, action-oriented sentences. Do not number them — that's done by the UI. When the source has NO steps (ingredient-only inputs), return an empty steps array — do not synthesize generic instructions.
 - If a value is unknown, set it to null. Do not invent times, servings, or ingredients.
 - For mealType, choose ONE of: breakfast, brunch, lunch, dinner, appetizer, side, dessert, snack, drink.
@@ -650,6 +651,7 @@ function buildAuditUserContent(
         unit: ing.unit ?? null,
         name: ing.name,
         note: ing.note ?? null,
+        section: ing.section ?? null,
       })),
       steps: primaryRecipe.steps.map((s, i) => ({
         index: i,

@@ -100,6 +100,9 @@ export async function createRecipeAction(
             unit: ing.unit ?? null,
             name: ing.name,
             note: ing.note ?? null,
+            // Blank-after-trim normalizes to null so "" and "  " never
+            // become phantom group headings in the UI.
+            section: ing.section?.trim() || null,
           })),
         )
         .run();
@@ -264,6 +267,7 @@ export async function updateRecipeAction(
             unit: ing.unit ?? null,
             name: ing.name,
             note: ing.note ?? null,
+            section: ing.section?.trim() || null,
           })),
         )
         .run();

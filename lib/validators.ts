@@ -7,6 +7,9 @@ export const ingredientSchema = z.object({
   unit: z.string().trim().max(40).optional().nullable(),
   name: z.string().trim().min(1, "Ingredient name is required").max(120),
   note: z.string().trim().max(200).optional().nullable(),
+  // Optional group heading ("For the icing"). Blank-after-trim is
+  // normalized to null at write time by the server actions.
+  section: z.string().trim().max(60).optional().nullable(),
 });
 export type IngredientInput = z.infer<typeof ingredientSchema>;
 
@@ -110,6 +113,10 @@ export const extractedRecipeWireSchema = z.object({
         unit: z.string().trim().max(40).nullable(),
         name: z.string().trim().max(120),
         note: z.string().trim().max(200).nullable(),
+        // Group heading captured from the source ("For the icing:").
+        // Required+nullable per the strict-mode provider pattern
+        // above; null when the source has no heading.
+        section: z.string().trim().max(60).nullable(),
         confidence: confidenceSchema,
       }),
     )
@@ -148,6 +155,7 @@ export const extractedRecipeSchema = z.object({
         unit: z.string().trim().max(40).nullable(),
         name: z.string().trim().min(1).max(120),
         note: z.string().trim().max(200).nullable(),
+        section: z.string().trim().max(60).nullable(),
         confidence: confidenceSchema,
       }),
     )

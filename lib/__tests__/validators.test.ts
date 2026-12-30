@@ -103,6 +103,7 @@ describe("extractedRecipeSchema (strict content shape)", () => {
         unit: null,
         name: "ripe bananas",
         note: "mashed",
+        section: null,
         confidence: "high" as const,
       },
       {
@@ -110,6 +111,7 @@ describe("extractedRecipeSchema (strict content shape)", () => {
         unit: "cup",
         name: "butter",
         note: "melted",
+        section: null,
         confidence: "high" as const,
       },
     ],
@@ -203,6 +205,7 @@ describe("extractedRecipeWireSchema (OpenAI strict-mode wire shape)", () => {
         unit: null,
         name: "ripe bananas",
         note: "mashed",
+        section: null,
         confidence: "high" as const,
       },
     ],
@@ -222,6 +225,38 @@ describe("extractedRecipeWireSchema (OpenAI strict-mode wire shape)", () => {
 
   it("accepts the recipe-found shape", () => {
     expect(extractedRecipeWireSchema.safeParse(baseWire).success).toBe(true);
+  });
+
+  it("accepts an ingredient section heading and enforces its length cap", () => {
+    const withSection = extractedRecipeWireSchema.safeParse({
+      ...baseWire,
+      ingredients: [
+        {
+          quantity: "1",
+          unit: "cup",
+          name: "icing sugar",
+          note: null,
+          section: "For the icing",
+          confidence: "high",
+        },
+      ],
+    });
+    expect(withSection.success).toBe(true);
+
+    const tooLong = extractedRecipeWireSchema.safeParse({
+      ...baseWire,
+      ingredients: [
+        {
+          quantity: "1",
+          unit: "cup",
+          name: "icing sugar",
+          note: null,
+          section: "x".repeat(61),
+          confidence: "high",
+        },
+      ],
+    });
+    expect(tooLong.success).toBe(false);
   });
 
   it("accepts the no-recipe shape with empty content arrays", () => {

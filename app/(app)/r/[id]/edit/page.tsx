@@ -57,6 +57,7 @@ export default async function EditRecipePage({
       unit: ing.unit ?? null,
       name: ing.name,
       note: ing.note ?? null,
+      section: ing.section ?? null,
     })),
     steps: data.steps.map((s, i) => ({ position: i, body: s.body })),
     photos: data.photos.map((p) => ({ path: p.path, role: p.role })),

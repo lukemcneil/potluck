@@ -247,6 +247,15 @@ export const recipeIngredients = sqliteTable(
     unit: text("unit"),
     name: text("name").notNull(),
     note: text("note"),
+    /**
+     * Optional group heading this ingredient belongs to — "For the
+     * icing", "Sauce", "Filling". Null = no group. Consecutive rows
+     * sharing the same value render under one heading on the detail
+     * page and in cook mode. Populated by both the AI extractor
+     * (when the source has ingredient headings) and the manual
+     * editor. Blank-after-trim is normalized to null at write time.
+     */
+    section: text("section"),
   },
   (t) => [index("recipe_ingredients_recipe_idx").on(t.recipeId, t.position)],
 );

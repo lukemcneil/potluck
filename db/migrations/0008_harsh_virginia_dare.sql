@@ -1,0 +1,1 @@
+ALTER TABLE `recipeIngredients` ADD `section` text;
