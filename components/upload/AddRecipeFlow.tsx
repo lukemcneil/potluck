@@ -123,6 +123,7 @@ type RecipePrefill = {
     unit: string | null;
     name: string;
     note: string | null;
+    section: string | null;
   }>;
   steps: Array<{ position: number; body: string }>;
 };
@@ -1152,6 +1153,7 @@ function prefillFromReview(
       unit: ing.unit,
       name: ing.name,
       note: ing.note,
+      section: ing.section,
     })),
     steps: review.steps.map((s, i) => ({ position: i, body: s.body })),
   };

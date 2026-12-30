@@ -247,6 +247,18 @@ export function RecipeForm(props: Props) {
   // directly, so we route per-field subscriptions through `useWatch`.
   const watchedDiets = useWatch({ control: form.control, name: "diets" }) ?? [];
   const watchedTags = useWatch({ control: form.control, name: "tags" }) ?? [];
+  // Unique non-empty group names typed into the ingredient rows —
+  // feeds the per-row "group" datalist so a repeated heading can be
+  // picked instead of re-typed (and typo'd into a second group).
+  const watchedIngredientRows =
+    useWatch({ control: form.control, name: "ingredients" }) ?? [];
+  const sectionOptions = Array.from(
+    new Set(
+      watchedIngredientRows
+        .map((ing) => ing.section?.trim())
+        .filter((s): s is string => !!s),
+    ),
+  );
   const watchedVisibility = useWatch({
     control: form.control,
     name: "visibility",
@@ -507,19 +519,35 @@ export function RecipeForm(props: Props) {
                       <Trash2 className="size-4" />
                     </button>
                   </div>
-                  <div className="col-span-12">
-                    <Input
-                      {...form.register(`ingredients.${i}.note`)}
-                      placeholder="optional note (sifted, melted, etc.)"
-                      aria-label="Note"
-                      className="text-xs"
-                    />
+                  <div className="col-span-12 grid grid-cols-12 gap-2">
+                    <div className="col-span-5">
+                      <Input
+                        {...form.register(`ingredients.${i}.section`)}
+                        placeholder="group (optional), e.g. For the icing"
+                        aria-label="Group"
+                        list="ingredient-groups"
+                        className="text-xs"
+                      />
+                    </div>
+                    <div className="col-span-7">
+                      <Input
+                        {...form.register(`ingredients.${i}.note`)}
+                        placeholder="optional note (sifted, melted, etc.)"
+                        aria-label="Note"
+                        className="text-xs"
+                      />
+                    </div>
                   </div>
                 </div>
               </li>
             );
           })}
         </ul>
+        <datalist id="ingredient-groups">
+          {sectionOptions.map((s) => (
+            <option key={s} value={s} />
+          ))}
+        </datalist>
       </section>
 
       <section className="space-y-3">
