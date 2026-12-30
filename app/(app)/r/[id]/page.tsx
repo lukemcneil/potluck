@@ -305,6 +305,7 @@ export default async function RecipePage({
           unit: ing.unit ?? null,
           name: ing.name,
           note: ing.note ?? null,
+          section: ing.section ?? null,
         }))}
         steps={steps.map((s) => ({ id: s.id, body: s.body }))}
         servings={recipe.servings ?? null}

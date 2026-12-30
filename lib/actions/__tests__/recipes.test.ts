@@ -215,6 +215,61 @@ describe("createRecipeAction", () => {
     expect(recipe?.servingsNumeric).toBeNull();
   });
 
+  it("persists ingredient section headings and normalizes blanks to null", async () => {
+    const user = seedUser(testDb, { handle: "luke" });
+    signInAs(user);
+
+    const payload = makeRecipePayload({
+      ingredients: [
+        {
+          quantity: "2",
+          unit: "cups",
+          name: "flour",
+          note: null,
+          section: "For the cake",
+        },
+        {
+          quantity: "1",
+          unit: "tsp",
+          name: "salt",
+          note: null,
+          section: "For the cake",
+        },
+        {
+          // Blank-after-trim must not become a phantom heading.
+          quantity: "1/2",
+          unit: "cup",
+          name: "butter",
+          note: null,
+          section: "   ",
+        },
+        {
+          quantity: "2",
+          unit: "tbsp",
+          name: "cocoa",
+          note: null,
+          section: "For the icing",
+        },
+      ],
+    });
+
+    await expect(
+      createRecipeAction({}, makeFormData(payload)),
+    ).rejects.toThrow(/^NEXT_REDIRECT/);
+
+    const ingredients = testDb
+      .select()
+      .from(schema.recipeIngredients)
+      .all()
+      .sort((a, b) => a.position - b.position);
+    expect(ingredients.map((i) => i.section)).toEqual([
+      "For the cake",
+      "For the cake",
+      null,
+      "For the icing",
+    ]);
+  });
+
   it("makes the slug unique per author when the title collides", async () => {
     const user = seedUser(testDb, { handle: "alex" });
     signInAs(user);
@@ -425,6 +480,59 @@ describe("updateRecipeAction", () => {
     expect(steps[0].body).toBe("new step");
   });
 
+  it("replaces ingredient sections wholesale on edit", async () => {
+    const user = seedUser(testDb);
+    const recipe = seedRecipe(testDb, user.id);
+    testDb
+      .insert(schema.recipeIngredients)
+      .values({
+        recipeId: recipe.id,
+        position: 0,
+        name: "old ingredient",
+        section: "Old group",
+      })
+      .run();
+    signInAs(user);
+
+    await expect(
+      updateRecipeAction(
+        recipe.id,
+        {},
+        makeFormData(
+          makeRecipePayload({
+            ingredients: [
+              {
+                quantity: "1",
+                unit: "cup",
+                name: "icing sugar",
+                note: null,
+                section: "For the icing",
+              },
+              {
+                quantity: null,
+                unit: null,
+                name: "splash of milk",
+                note: null,
+              },
+            ],
+            steps: [{ body: "Stir." }],
+          }),
+        ),
+      ),
+    ).rejects.toThrow(/^NEXT_REDIRECT/);
+
+    const ingredients = testDb
+      .select()
+      .from(schema.recipeIngredients)
+      .where(eq(schema.recipeIngredients.recipeId, recipe.id))
+      .all()
+      .sort((a, b) => a.position - b.position);
+    expect(ingredients.map((i) => [i.name, i.section])).toEqual([
+      ["icing sugar", "For the icing"],
+      ["splash of milk", null],
+    ]);
+  });
+
   it("lets an author demote an old cover photo to source and add a new cover", async () => {
     // The original user flow this exists for: upload paper recipe
     // photos, AI extracts the recipe, save it. Later you realise the
@@ -574,5 +682,28 @@ describe("getRecipe", () => {
     ]);
     expect(result?.steps.map((s) => s.body)).toEqual(["Toss."]);
     expect(result?.tagNames).toEqual(["fresh"]);
+  });
+
+  it("returns ingredient section headings alongside the rows", async () => {
+    const user = seedUser(testDb);
+    const recipe = seedRecipe(testDb, user.id);
+    testDb
+      .insert(schema.recipeIngredients)
+      .values([
+        {
+          recipeId: recipe.id,
+          position: 0,
+          name: "flour",
+          section: "For the cake",
+        },
+        { recipeId: recipe.id, position: 1, name: "salt" },
+      ])
+      .run();
+
+    const result = await getRecipe(recipe.id);
+    expect(result?.ingredients.map((i) => i.section)).toEqual([
+      "For the cake",
+      null,
+    ]);
   });
 });
